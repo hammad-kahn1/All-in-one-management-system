@@ -143,8 +143,16 @@ export function DashboardLayout() {
             const isProducts = label === "Products";
             const isInventory = label === "Inventory";
             const isSales = label === "Sales";
-            const canSee = Boolean(organizationId && (isCustomers ? hasPermission("customers.read", organizationId) : isSuppliers ? hasPermission("suppliers.read", organizationId) : isProducts ? hasPermission("products.read", organizationId) : isInventory ? hasPermission("inventory.read", organizationId) : isSales ? hasPermission("sales.reports.read", organizationId) || hasPermission("sales_orders.read", organizationId) || hasPermission("quotations.read", organizationId) : false));
-            if (isCustomers || isSuppliers || isProducts || isInventory || isSales) return canSee ? <SideLink key={label} to={isSales ? "/app/sales" : `/app/${label.toLowerCase()}`} label={label} icon={Icon} collapsed={collapsed} onNavigate={closeMobileNavigation} /> : null;
+            const isPurchasing = label === "Purchases";
+            const canSee = Boolean(organizationId && (
+              isCustomers ? hasPermission("customers.read", organizationId)
+              : isSuppliers ? hasPermission("suppliers.read", organizationId)
+              : isProducts ? hasPermission("products.read", organizationId)
+              : isInventory ? hasPermission("inventory.read", organizationId)
+              : isSales ? hasPermission("sales.reports.read", organizationId) || hasPermission("sales_orders.read", organizationId) || hasPermission("quotations.read", organizationId)
+              : isPurchasing ? hasPermission("purchases.read", organizationId)
+              : false));
+            if (isCustomers || isSuppliers || isProducts || isInventory || isSales || isPurchasing) return canSee ? <SideLink key={label} to={isSales ? "/app/sales" : isPurchasing ? "/app/purchasing" : `/app/${label.toLowerCase()}`} label={label} icon={Icon} collapsed={collapsed} onNavigate={closeMobileNavigation} /> : null;
             return <div key={label} title={`${label} module is not available yet`} className={`flex h-10 cursor-not-allowed items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/35 ${collapsed ? "justify-center px-0" : ""}`}>
             <Icon className="size-[17px] shrink-0" />{!collapsed && <><span className="flex-1">{label}</span><span className="text-[9px] uppercase tracking-wider">Soon</span></>}
           </div>;

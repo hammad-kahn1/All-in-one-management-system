@@ -35,6 +35,7 @@ const StockMovementsPage = lazy(() => import("@/inventory/InventoryPages").then(
 const ProductTaxonomyPage = lazy(() => import("@/inventory/InventoryPages").then((module) => ({ default: module.ProductTaxonomyPage })));
 const InventoryWorkflowsPage = lazy(() => import("@/inventory/InventoryPages").then((module) => ({ default: module.InventoryWorkflowsPage })));
 const SalesPage = lazy(() => import("@/sales/SalesPages").then((module) => ({ default: module.SalesPage })));
+const PurchasingPage = lazy(() => import("@/purchasing/PurchasingPages").then((module) => ({ default: module.PurchasingPage })));
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="h-48 animate-pulse rounded-xl border bg-card" aria-label="Loading page" />}>
@@ -103,6 +104,22 @@ const routerRoutes = [
       { path: "sales/returns/new", element: <WorkspacePermission permission="sales_returns.create" branchScoped={false}><LazyPage><SalesPage page="return-new" /></LazyPage></WorkspacePermission> },
       { path: "sales/returns/:id", element: <WorkspacePermission permission="sales_returns.read" branchScoped={false}><LazyPage><SalesPage page="detail" resource="sales-returns" /></LazyPage></WorkspacePermission> },
       { path: "sales/statements/:customerId", element: <WorkspacePermission permission="sales.reports.read" branchScoped={false}><LazyPage><SalesPage page="statements" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="dashboard" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/requisitions", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="requisitions" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/requisitions/new", element: <WorkspacePermission permission="purchases.create" branchScoped={false}><LazyPage><PurchasingPage page="requisition-new" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/requisitions/:id", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="detail" resource="purchase-requisitions" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/orders", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="purchase-orders" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/orders/new", element: <WorkspacePermission permission="purchases.create" branchScoped={false}><LazyPage><PurchasingPage page="order-new" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/orders/:id", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="detail" resource="purchase-orders" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/receipts", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="goods-receipts" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/bills", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="supplier-bills" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/bills/new", element: <WorkspacePermission permission="purchases.create" branchScoped={false}><LazyPage><PurchasingPage page="bill-new" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/bills/:id", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="detail" resource="supplier-bills" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/payments", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="supplier-payments" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/payments/new", element: <WorkspacePermission permission="purchases.pay" branchScoped={false}><LazyPage><PurchasingPage page="payment-new" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/returns", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="purchase-returns" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/returns/new", element: <WorkspacePermission permission="purchases.return" branchScoped={false}><LazyPage><PurchasingPage page="return-new" /></LazyPage></WorkspacePermission> },
+      { path: "purchasing/suppliers/:supplierId/performance", element: <WorkspacePermission permission="purchases.reports.read" branchScoped={false}><LazyPage><PurchasingPage page="supplier-performance" /></LazyPage></WorkspacePermission> },
     ],
   },
   { path: "/dashboard", element: <Navigate to="/app" replace /> },

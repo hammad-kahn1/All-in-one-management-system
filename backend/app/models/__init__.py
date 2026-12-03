@@ -27,6 +27,11 @@ from app.models.sales import (
     Quotation, QuotationItem, Refund, SalesOrder, SalesOrderItem, SalesReturn,
     SalesReturnItem, SalesSequence,
 )
+from app.models.purchasing import (
+    GoodsReceipt, GoodsReceiptItem, PurchaseOrder, PurchaseOrderItem, PurchaseRequisition,
+    PurchaseRequisitionItem, PurchaseReturn, PurchaseReturnItem, PurchaseSequence,
+    SupplierBill, SupplierBillItem, SupplierPayment, SupplierPaymentAllocation,
+)
 
 __all__ = [
     "AuditLog",
@@ -71,4 +76,7 @@ __all__ = [
     "CreditNote", "CreditNoteItem", "Invoice", "InvoiceItem", "Payment",
     "PaymentAllocation", "Quotation", "QuotationItem", "Refund", "SalesOrder",
     "SalesOrderItem", "SalesReturn", "SalesReturnItem", "SalesSequence",
+    "GoodsReceipt", "GoodsReceiptItem", "PurchaseOrder", "PurchaseOrderItem", "PurchaseRequisition",
+    "PurchaseRequisitionItem", "PurchaseReturn", "PurchaseReturnItem", "PurchaseSequence",
+    "SupplierBill", "SupplierBillItem", "SupplierPayment", "SupplierPaymentAllocation",
 ]
