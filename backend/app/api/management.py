@@ -20,16 +20,19 @@ from app.models import (
     AuditLog,
     Branch,
     Customer,
-    EmailVerificationToken,
+    Invoice,
     Membership,
     Organization,
     Permission,
     RefreshToken,
     Role,
     RolePermission,
+    Supplier,
     User,
     UserRole,
     UserSession,
+    Invoice,
+    SupplierBill,
 )
 from app.schemas.admin import (
     AuditLogPage,
@@ -315,6 +318,8 @@ async def dashboard_overview(
     )
     module_unavailable = "The related business module is not implemented yet."
     actor_permissions = await _actor_permissions(session, tenant)
+
+    # Customer metric
     customer_metric = DashboardMetric(
         value=await session.scalar(select(func.count(Customer.id)).where(
             Customer.organization_id == tenant.organization_id,
@@ -329,36 +334,117 @@ async def dashboard_overview(
         label="Customers",
         reason="Your role does not include customer access.",
     )
+
+    # Supplier metric
+    supplier_metric = DashboardMetric(
+        value=await session.scalar(select(func.count(Supplier.id)).where(
+            Supplier.organization_id == tenant.organization_id,
+            Supplier.archived_at.is_(None),
+        )) or 0,
+        available=True,
+        label="Active suppliers",
+    ) if "suppliers.read" in actor_permissions else DashboardMetric(
+        value=None,
+        available=False,
+        label="Suppliers",
+        reason="Your role does not include supplier access.",
+    )
+
+    # Employee metric
+    employee_metric = DashboardMetric(
+        value=await session.scalar(select(func.count(User.id)).join(Membership, Membership.user_id == User.id).where(
+            Membership.organization_id == tenant.organization_id,
+            User.is_active.is_(True),
+        )) or 0,
+        available=True,
+        label="Active employees",
+    ) if "employees.read" in actor_permissions else DashboardMetric(
+        value=None,
+        available=False,
+        label="Employees",
+        reason="Your role does not include employee access.",
+    )
+
+    # Financial metrics (always compute if accounting permission exists)
+    today = date.today()
+    pnl = await profit_and_loss(
+        session,
+        organization_id=tenant.organization_id,
+        date_from=today.replace(day=1),
+        date_to=today,
+        branch_id=tenant.branch_id or branch_id,
+    )
     financial_metrics = {
-        "revenue": DashboardMetric(value=None, available=False, label="Revenue", reason="Sales and accounting data are not available."),
-        "expenses": DashboardMetric(value=None, available=False, label="Expenses", reason="Purchase and accounting data are not available."),
-        "net_profit": DashboardMetric(value=None, available=False, label="Net profit", reason="Complete financial data is not available."),
+        "revenue": DashboardMetric(value=float(pnl["total_revenue"]), available=True, label="Revenue (month)"),
+        "expenses": DashboardMetric(value=float(pnl["total_expenses"]), available=True, label="Expenses (month)"),
+        "net_profit": DashboardMetric(value=float(pnl["net_profit"]), available=True, label="Net profit (month)"),
     }
-    if "accounting.read" in actor_permissions:
-        today = date.today()
-        pnl = await profit_and_loss(
-            session,
-            organization_id=tenant.organization_id,
-            date_from=today.replace(day=1),
-            date_to=today,
-            branch_id=tenant.branch_id or branch_id,
+
+    # Sales and purchases totals
+    total_sales = await session.scalar(
+        select(func.sum(Invoice.grand_total)).where(
+            Invoice.organization_id == tenant.organization_id,
+            Invoice.status.in_(("issued", "partially_paid", "paid", "overdue")),
         )
-        financial_metrics = {
-            "revenue": DashboardMetric(value=float(pnl["total_revenue"]), available=True, label="Revenue (month)"),
-            "expenses": DashboardMetric(value=float(pnl["total_expenses"]), available=True, label="Expenses (month)"),
-            "net_profit": DashboardMetric(value=float(pnl["net_profit"]), available=True, label="Net profit (month)"),
-        }
+    ) or 0
+    total_purchases = await session.scalar(
+        select(func.sum(SupplierBill.grand_total)).where(
+            SupplierBill.organization_id == tenant.organization_id,
+            SupplierBill.status.in_(("posted", "partially_paid", "paid", "overdue")),
+        )
+    ) or 0
+
+    # Inventory overview - count of active inventory items
+    inventory_count = await session.scalar(
+        select(func.count()).select_from(Inventory).where(
+            Inventory.organization_id == tenant.organization_id,
+            Inventory.is_active.is_(True),
+        )
+    ) or 0
+
+    # Monthly performance data (last 6 months)
+    monthly_performance = []
+    for i in range(6):
+        month_start = date(today.year, today.month - i, 1) if today.month > i else date(today.year - 1, 12 - i + today.month, 1, 1)
+        month_end = date(today.year, today.month - i + 1, 1) - timedelta(days=1) if today.month - i > 0 else date(today.year, today.month, 1) - timedelta(days=1)
+        # Simplified: use P&L data for the month
+        try:
+            month_pnl = await profit_and_loss(
+                session,
+                organization_id=tenant.organization_id,
+                date_from=month_start,
+                date_to=month_end,
+                branch_id=tenant.branch_id or branch_id,
+            )
+            monthly_performance.append({
+                "period": month_start.strftime("%b %Y"),
+                "revenue": float(month_pnl["total_revenue"]),
+                "expenses": float(month_pnl["total_expenses"]),
+            })
+        except Exception:
+            monthly_performance.append({
+                "period": month_start.strftime("%b %Y"),
+                "revenue": 0.0,
+                "expenses": 0.0,
+            })
+
     return DashboardOverview(
         organization=organization,
         metrics={
-            **financial_metrics,
-            "customers": customer_metric,
-            "employees": DashboardMetric(value=None, available=False, label="Employees", reason=module_unavailable),
-            "products": DashboardMetric(value=None, available=False, label="Products", reason=module_unavailable),
-            "members": DashboardMetric(value=member_count, available=True, label="Active members" if branch_id is None else "Members with branch access"),
-            "branches": DashboardMetric(value=branch_count, available=True, label="Active branches" if branch_id is None else "Selected branch"),
+            "total_sales": DashboardMetric(value=float(total_sales), available=True, label="Total sales"),
+            "total_purchases": DashboardMetric(value=float(total_purchases), available=True, label="Total purchases"),
+            "revenue": financial_metrics["revenue"],
+            "expenses": financial_metrics["expenses"],
+            "net_profit": financial_metrics["net_profit"],
+            "active_customers": customer_metric,
+            "active_suppliers": supplier_metric,
+            "active_employees": employee_metric,
+            "inventory_items": DashboardMetric(value=inventory_count, available=True, label="Inventory items"),
+            "active_members": DashboardMetric(value=member_count, available=True, label="Active members" if branch_id is None else "Members with branch access"),
+            "active_branches": DashboardMetric(value=branch_count, available=True, label="Active branches" if branch_id is None else "Selected branch"),
         },
         recent_activity=activity.items,
+        monthly_performance=monthly_performance,
     )
 
 

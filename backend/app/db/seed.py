@@ -110,6 +110,8 @@ PERMISSIONS: dict[str, str] = {
     "hr.payroll.approve": "Approve payroll runs.",
     "hr.loans.manage": "Manage employee advances and loans.",
     "hr.self_service": "Access own employee self-service records.",
+    "notifications.read": "View in-app notifications and alert history.",
+    "notifications.manage": "Create, update and resolve notifications and alerts.",
     "reports.read": "View reports.",
     "reports.export": "Export reports.",
     "settings.manage": "Manage organization settings.",
@@ -171,6 +173,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "dashboard.read", "users.read", "employees.read", "employees.manage",
         "payroll.manage", "hr.departments.manage", "hr.attendance.manage", "hr.attendance.approve",
         "hr.leave.manage", "hr.leave.approve", "hr.salary.manage", "hr.payroll.approve", "hr.loans.manage", "reports.read",
+        "notifications.read", "notifications.manage",
     },
     "Viewer": {
         "dashboard.read", "customers.read", "suppliers.read", "products.read",
