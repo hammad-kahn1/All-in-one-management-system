@@ -117,7 +117,7 @@ class SalaryStructure(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class PayrollRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "hr_payroll_runs"
-    __table_args__ = (UniqueConstraint("organization_id", "period_start", "period_end", name="uq_hr_payroll_period"), ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["branch_id", "organization_id"], ["branches.id", "branches.organization_id"], ondelete="RESTRICT"), ForeignKeyConstraint(["journal_entry_id", "organization_id"], ["journal_entries.id", "journal_entries.organization_id"], ondelete="RESTRICT"), CheckConstraint("status IN ('draft','approved','finalized','reversed')", name="hr_payroll_status"), Index("ix_hr_payroll_org_period", "organization_id", "period_start"))
+    __table_args__ = (UniqueConstraint("id", "organization_id", name="uq_hr_payroll_runs_id_org"), UniqueConstraint("organization_id", "period_start", "period_end", name="uq_hr_payroll_period"), ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["branch_id", "organization_id"], ["branches.id", "branches.organization_id"], ondelete="RESTRICT"), ForeignKeyConstraint(["journal_entry_id", "organization_id"], ["journal_entries.id", "journal_entries.organization_id"], ondelete="RESTRICT"), CheckConstraint("status IN ('draft','approved','finalized','reversed')", name="hr_payroll_status"), Index("ix_hr_payroll_org_period", "organization_id", "period_start"))
     organization_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
     branch_id: Mapped[uuid.UUID | None] = mapped_column()
     period_start: Mapped[date] = mapped_column(Date, nullable=False)

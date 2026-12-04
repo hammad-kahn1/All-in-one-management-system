@@ -9,6 +9,20 @@ from sqlalchemy.engine import URL
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _DEVELOPMENT_JWT_SECRET = secrets.token_urlsafe(64)
+_SYNC_POSTGRES_PREFIXES = (
+    "postgres://",
+    "postgresql://",
+    "postgresql+psycopg://",
+    "postgresql+psycopg2://",
+)
+
+
+def to_asyncpg_url(url: str) -> str:
+    """Normalize PostgreSQL connection URLs to use the asyncpg driver."""
+    for prefix in _SYNC_POSTGRES_PREFIXES:
+        if url.startswith(prefix):
+            return url.replace(prefix, "postgresql+asyncpg://", 1)
+    return url
 
 
 class Settings(BaseSettings):
@@ -22,6 +36,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str | None = Field(default=None)
+    test_database_url: str | None = Field(default=None)
     postgres_db: str = "bizflow_erp"
     postgres_user: str = "bizflow"
     postgres_password: str = "bizflow_local_dev_only"
@@ -74,10 +89,7 @@ class Settings(BaseSettings):
     def async_database_url(self) -> str:
         """Return the configured async PostgreSQL URL or build one from POSTGRES_* values."""
         if self.database_url:
-            for prefix in ("postgres://", "postgresql://", "postgresql+psycopg://", "postgresql+psycopg2://"):
-                if self.database_url.startswith(prefix):
-                    return self.database_url.replace(prefix, "postgresql+asyncpg://", 1)
-            return self.database_url
+            return to_asyncpg_url(self.database_url)
 
         return URL.create(
             drivername="postgresql+asyncpg",
@@ -87,6 +99,13 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         ).render_as_string(hide_password=False)
+
+    @property
+    def async_test_database_url(self) -> str:
+        """Return the dedicated async PostgreSQL test URL, falling back to async_database_url."""
+        if self.test_database_url:
+            return to_asyncpg_url(self.test_database_url)
+        return self.async_database_url
 
     @property
     def jwt_signing_key(self) -> str:

@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from app.core.config import settings
+from app.core.config import settings, to_asyncpg_url
 from app.db.base import Base
 from app import models  # noqa: F401 - register mapped metadata
 
@@ -18,7 +18,8 @@ from app import models  # noqa: F401 - register mapped metadata
 @pytest_asyncio.fixture
 async def isolated_postgres_engine() -> AsyncIterator[tuple[AsyncEngine, str]]:
     """Create a disposable schema; tests never drop or rewrite user tables."""
-    database_url = os.getenv("TEST_DATABASE_URL") or settings.async_database_url
+    env_test_url = os.getenv("TEST_DATABASE_URL")
+    database_url = to_asyncpg_url(env_test_url) if env_test_url else settings.async_test_database_url
     schema = f"bizflow_test_{uuid.uuid4().hex}"
     admin_engine: AsyncEngine | None = None
     test_engine: AsyncEngine | None = None
