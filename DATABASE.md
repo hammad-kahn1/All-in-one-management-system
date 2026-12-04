@@ -31,6 +31,19 @@ The backend connects asynchronously with SQLAlchemy using `postgresql+asyncpg`. 
 | `payments`, `payment_allocations` | Payment records and tenant-scoped many-to-many allocations against invoices. |
 | `credit_notes`, `credit_note_items` | Issued invoice credits and description snapshots. |
 | `sales_returns`, `sales_return_items`, `refunds` | Return lifecycle, condition/restock intent, and refund records. |
+| `account_categories` | Tenant-owned reporting groups for ledger accounts; code and name unique within the organization. |
+| `accounts` | Organization chart of accounts with optional parent/category composite foreign keys, a unique system role per tenant, opening balances, and posting/active flags. |
+| `accounting_sequences` | Organization/document journal number sequence, optionally branch-specific; the organization row is locked before advancing it. |
+| `journal_entries` | Balanced double-entry headers with status, source document reference, idempotency key, totals, and reversal linkage. |
+| `journal_lines` | Tenant-composite lines referencing accounts; each line has exactly one non-zero debit or credit. |
+| `financial_years`, `accounting_periods` | Tenant-owned fiscal years and posting periods with date/status constraints and organization-scoped overlap controls. |
+| `tax_categories`, `tax_rates` | Organization-defined tax grouping and percentage rates; category references use composite tenant foreign keys. |
+| `bank_accounts` | Cash/bank records mapped to tenant posting accounts and optional branches, with organization-scoped unique names and accounts. |
+| `bank_statement_lines` | Statement lines for reconciliation, with a nullable matched journal entry, status constraint, and partial unique external-id index. |
+| `hr_departments`, `hr_employees`, `hr_employee_history` | Tenant departments, branch-linked employee profiles, and append-only employment events. |
+| `hr_attendance`, `hr_leave_types`, `hr_leave_requests` | Explicit daily attendance, organization-configured leave types, and approval workflow. |
+| `hr_salary_structures`, `hr_payroll_runs`, `hr_payroll_lines` | Decimal salary inputs, uniquely scoped monthly runs, and immutable finalized payroll snapshots. |
+| `hr_employee_loans` | Approved principal, installment, outstanding balance, and payroll-linked repayment history. |
 
 All IDs are UUIDs. Created/updated timestamps are timezone-aware. PostgreSQL `JSONB` stores audit metadata and `INET` stores IP addresses. Foreign keys use cascade behavior for owned data and restrictive behavior where deleting a referenced branch or audit history would be unsafe. User email uniqueness uses a unique index on `lower(email)`.
 
@@ -38,9 +51,7 @@ Organization IDs are stored on tenant-owned records and included in relevant ind
 
 ## Migrations
 
-Alembic is configured for async SQLAlchemy in `alembic/env.py`. All models are imported into shared metadata. Sales schema is added in `alembic/versions/0006_sales.py` after inventory revision 0005; historical revisions are unchanged. The 0006 migration creates 14 sales tables and indexes. Apply with `alembic upgrade head` after PostgreSQL is available.
-
-The Step 7 migration was generated and Alembic reports `0006_sales` as head. It has not been applied in this environment because the Docker daemon/PostgreSQL service is unavailable.
+Alembic is configured for async SQLAlchemy in `alembic/env.py`. All models are imported into shared metadata. Revisions add inventory (`0005_product_inventory`), sales (`0006_sales`), purchasing (`0007_purchasing`), accounting (`0008_accounting`), accounting controls (`0009_accounting_controls`), and HR/payroll (`0010_hr_payroll`). `0010_hr_payroll` creates only HR tables and leaves existing records intact. Apply with `alembic upgrade head` after PostgreSQL is available.
 
 ```bash
 cd backend
@@ -60,7 +71,7 @@ Review migrations before applying them to any database containing data. Never de
 ## Seed data
 
 Run `python -m app.db.seed` from `backend/`. It is idempotent and creates a demo organization, an HQ branch, a global permission catalog, and eight system roles. It creates no user account and no default password.
-Rerun the seed after application upgrades that add permission keys; it fills missing permission assignments for existing development system roles.
+Rerun the seed after application upgrades that add permission keys; it fills missing permission assignments for existing development system roles, including `accounting.read`, `accounting.post`, `accounting.manage`, `accounting.reports.export`, `accounting.receivables.manage`, `accounting.payables.manage`, `accounting.bank.manage`, `accounting.bank.reconcile`, `accounting.periods.manage`, `accounting.periods.reopen`, and `accounting.tax.manage`.
 
 ## Tests
 

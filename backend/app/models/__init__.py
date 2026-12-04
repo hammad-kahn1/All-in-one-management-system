@@ -32,6 +32,11 @@ from app.models.purchasing import (
     PurchaseRequisitionItem, PurchaseReturn, PurchaseReturnItem, PurchaseSequence,
     SupplierBill, SupplierBillItem, SupplierPayment, SupplierPaymentAllocation,
 )
+from app.models.accounting import (
+    Account, AccountCategory, AccountingPeriod, AccountingSequence, BankAccount,
+    BankStatementLine, FinancialYear, JournalEntry, JournalLine, TaxCategory, TaxRate,
+)
+from app.models.hr import Attendance, Department, Employee, EmployeeHistory, EmployeeLoan, LeaveRequest, LeaveType, PayrollLine, PayrollRun, SalaryStructure
 
 __all__ = [
     "AuditLog",
@@ -79,4 +84,7 @@ __all__ = [
     "GoodsReceipt", "GoodsReceiptItem", "PurchaseOrder", "PurchaseOrderItem", "PurchaseRequisition",
     "PurchaseRequisitionItem", "PurchaseReturn", "PurchaseReturnItem", "PurchaseSequence",
     "SupplierBill", "SupplierBillItem", "SupplierPayment", "SupplierPaymentAllocation",
+    "Account", "AccountCategory", "AccountingPeriod", "AccountingSequence", "BankAccount",
+    "BankStatementLine", "FinancialYear", "JournalEntry", "JournalLine", "TaxCategory", "TaxRate",
+    "Attendance", "Department", "Employee", "EmployeeHistory", "EmployeeLoan", "LeaveRequest", "LeaveType", "PayrollLine", "PayrollRun", "SalaryStructure",
 ]

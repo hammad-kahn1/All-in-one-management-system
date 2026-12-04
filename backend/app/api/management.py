@@ -1,6 +1,6 @@
 """Tenant-scoped dashboard and administration APIs."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
@@ -15,6 +15,7 @@ from app.auth.rate_limit import enforce_auth_rate_limit
 from app.auth.tokens import create_opaque_token, hash_token
 from app.core.database import get_session
 from app.db.seed import PERMISSIONS
+from app.services.accounting import profit_and_loss
 from app.models import (
     AuditLog,
     Branch,
@@ -328,12 +329,29 @@ async def dashboard_overview(
         label="Customers",
         reason="Your role does not include customer access.",
     )
+    financial_metrics = {
+        "revenue": DashboardMetric(value=None, available=False, label="Revenue", reason="Sales and accounting data are not available."),
+        "expenses": DashboardMetric(value=None, available=False, label="Expenses", reason="Purchase and accounting data are not available."),
+        "net_profit": DashboardMetric(value=None, available=False, label="Net profit", reason="Complete financial data is not available."),
+    }
+    if "accounting.read" in actor_permissions:
+        today = date.today()
+        pnl = await profit_and_loss(
+            session,
+            organization_id=tenant.organization_id,
+            date_from=today.replace(day=1),
+            date_to=today,
+            branch_id=tenant.branch_id or branch_id,
+        )
+        financial_metrics = {
+            "revenue": DashboardMetric(value=float(pnl["total_revenue"]), available=True, label="Revenue (month)"),
+            "expenses": DashboardMetric(value=float(pnl["total_expenses"]), available=True, label="Expenses (month)"),
+            "net_profit": DashboardMetric(value=float(pnl["net_profit"]), available=True, label="Net profit (month)"),
+        }
     return DashboardOverview(
         organization=organization,
         metrics={
-            "revenue": DashboardMetric(value=None, available=False, label="Revenue", reason="Sales and accounting data are not available."),
-            "expenses": DashboardMetric(value=None, available=False, label="Expenses", reason="Purchase and accounting data are not available."),
-            "net_profit": DashboardMetric(value=None, available=False, label="Net profit", reason="Complete financial data is not available."),
+            **financial_metrics,
             "customers": customer_metric,
             "employees": DashboardMetric(value=None, available=False, label="Employees", reason=module_unavailable),
             "products": DashboardMetric(value=None, available=False, label="Products", reason=module_unavailable),

@@ -98,7 +98,7 @@ Database integration tests use PostgreSQL and create a uniquely named temporary 
 
 ## ERP workspace and administration
 
-After verifying your account and signing in, open <http://localhost:5173/app>. The dashboard uses organization, branch, customer, and audit data from the API. Sales overview metrics now use the Step 7 sales API; accounting and employee modules remain unavailable rather than estimated.
+After verifying your account and signing in, open <http://localhost:5173/app>. The dashboard uses organization, branch, customer, and audit data from the API. Sales overview metrics use the Step 7 sales API. Accounting is available at `/app/accounting`; HR is available at `/app/hr` for authorized users.
 
 The current administration pages are:
 
@@ -115,6 +115,8 @@ The current administration pages are:
 - `/app/inventory/operations` — stock receipt and issue entry with request idempotency.
 - `/app/inventory/movements` — recent immutable stock ledger entries.
 - `/app/inventory/workflows` — stock count adjustments and warehouse transfer lifecycle.
+- `/app/accounting` — finance overview, chart of accounts, categories, journals, trial balance, ledger, profit & loss, balance sheet, receivables/payables ageing, cash & bank, reconciliation, tax, fiscal periods, cash flow, and journal reporting.
+- `/app/hr` — employee directory, departments, attendance, leave, payroll, loans, and employee self-service views.
 
 Inventory APIs also provide stock adjustments and approval, reservation/release, reorder and valuation reports, and transfer draft/approve/dispatch/partial receipt actions. These API workflows are documented in `INVENTORY_DOCUMENTATION.md`; dedicated frontend screens for all of them are still pending.
 
@@ -133,6 +135,21 @@ python -m app.db.seed
 Create a customer and product in the workspace first. Create/send/accept a quotation, convert it to a draft sales order, confirm it to reserve available stock, fulfill it, create an invoice from the confirmed order using `POST /api/v1/invoices` with `sales_order_id`, issue the invoice, record a payment, and allocate it against the invoice. Invoice PDF and customer statement exports are available from their API endpoints. Detailed rules and currently unsupported interface actions are listed in `SALES_DOCUMENTATION.md`, `INVOICING_DOCUMENTATION.md`, `PAYMENT_DOCUMENTATION.md`, and `RETURNS_DOCUMENTATION.md`.
 
 To set up the Step 6 schema and demo organization-scoped unit records, start PostgreSQL, run `cd backend && source .venv/bin/activate && alembic upgrade head`, then `python -m app.db.seed`. Development seed does not create users, products, or stock quantities.
+
+## Accounting and finance
+
+Step 9 adds a double-entry accounting workspace at `/app/accounting`. Run the latest migrations and rerun the seed so existing development roles receive the new `accounting.manage` grant:
+
+```bash
+cd backend
+source .venv/bin/activate
+alembic upgrade head
+python -m app.db.seed
+```
+
+Install the default chart of accounts from the accounting dashboard (or `POST /api/v1/accounting/setup/defaults`). Once role-mapped accounts exist, issuing an invoice or posting a supplier bill records a balanced journal automatically; customer and supplier payments post their cash/bank and receivable/payable legs. Source documents remain fully usable when accounting is not configured because automatic posting is skipped when required accounts are missing.
+
+The workspace includes the chart of accounts and categories, journal entry creation/posting/reversal, the trial balance, general ledger, profit & loss, balance sheet, customer/supplier ageing and statements, tax configuration and summaries, fiscal years and periods, bank accounts and reconciliation, cash receipts/payments/transfers, cash flow, and journal reports. Accounting APIs require `accounting.read` for ledger/report reads, `accounting.post` for journal writes and reversals, and `accounting.manage` for account, category, and default-chart changes. Controls add granular permissions for receivables, payables, bank, reconciliation, tax, and period close/reopen. See `BIZFLOW_ACCOUNTING_DOCUMENTATION.md` for posting rules, account roles, reporting, and current limitations.
 
 The API applies organization membership and role/permission checks on every administration request. Branch selection is checked against the signed-in user's branch assignments. UI preferences store only workspace IDs, theme, and sidebar state in browser storage; access and refresh tokens are not stored there.
 

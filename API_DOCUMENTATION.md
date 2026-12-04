@@ -27,6 +27,77 @@ Paths below are relative to `/api/v1`. Protected operations require `organizatio
 
 See `SALES_DOCUMENTATION.md`, `INVOICING_DOCUMENTATION.md`, `PAYMENT_DOCUMENTATION.md`, and `RETURNS_DOCUMENTATION.md` for workflows and scope notes.
 
+## HR and payroll (Step 10)
+
+Routes are under `/api/v1/hr` and require `organization_id`. Employee records use `employees.read` and `employees.manage`; departmental, attendance, leave, salary, payroll approval, payroll processing, loan, and self-service actions have separate HR permissions. HR tables are created by Alembic revision `0010_hr_payroll`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET/POST | `/hr/employees` | Search and paginate employees or register an employee. |
+| GET | `/hr/employees/{id}` | Employee profile and change history. |
+| PATCH | `/hr/employees/{id}/status` | Activate, suspend, resign, or terminate. |
+| GET/POST | `/hr/departments` | List or create departments. |
+| GET/POST | `/hr/attendance` | Report explicit attendance or record a check-in/out pair. |
+| GET/POST | `/hr/leave-types` | List or configure leave policies. |
+| GET/POST | `/hr/leave-requests` | List or create applications. |
+| PATCH | `/hr/leave-requests/{id}/review` | Approve or reject a pending request. |
+| POST | `/hr/self/leave-requests` | Apply for leave for the authenticated employee. |
+| POST | `/hr/salary-structures` | Configure an effective salary structure. |
+| GET/POST | `/hr/payroll-runs` | List runs or calculate a complete calendar month. |
+| PATCH/POST | `/hr/payroll-runs/{id}/approve`, `/finalize` | Approve and post a payroll journal. |
+| POST/PATCH | `/hr/loans`, `/hr/loans/{id}/approve` | Request and approve a loan or advance. |
+| GET | `/hr/self` | Linked employee's profile, attendance, leave, and finalized payslips. |
+
+Payroll finalization requires organization account roles `payroll_expense`, `payroll_payable`, and, for deductions, `payroll_deductions_payable`. See `BIZFLOW_HR_PAYROLL_DOCUMENTATION.md` for calculation rules and limitations.
+
+## Accounting and finance (Step 9)
+
+All routes are under `/api/v1` and require `organization_id`. Reads use `accounting.read`; journal creation/update/posting/reversal use `accounting.post`; account, category, and default-chart setup use `accounting.manage`. Additional controls use `accounting.periods.manage`, `accounting.periods.reopen`, `accounting.tax.manage`, `accounting.receivables.manage`, `accounting.payables.manage`, `accounting.bank.manage`, and `accounting.bank.reconcile`. Core tables are created by `0008_accounting`; fiscal periods, tax, and bank controls are created by `0009_accounting_controls`. Rerun `python -m app.db.seed` to add the new permission grants to existing development roles.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET/POST | `/accounting/account-categories` | List or create tenant account categories. |
+| PUT | `/accounting/account-categories/{id}` | Update a category. |
+| GET/POST | `/accounting/accounts` | Search/paginate or create ledger accounts. |
+| GET | `/accounting/accounts/tree` | Nested chart of accounts. |
+| GET/PUT/DELETE | `/accounting/accounts/{id}` | Read, update, or delete an unused non-system account. |
+| POST | `/accounting/setup/defaults` | Idempotently install the standard chart of accounts. |
+| GET/POST | `/accounting/journal-entries` | List drafts/posted entries or create a balanced journal. |
+| GET/PUT | `/accounting/journal-entries/{id}` | Read an entry with lines or update a draft. |
+| POST | `/accounting/journal-entries/{id}/post` | Post a draft journal. |
+| POST | `/accounting/journal-entries/{id}/reverse` | Create and post a mirrored reversal. |
+| GET | `/accounting/summary` | Account, journal, balance, and month-profit overview. |
+| GET | `/accounting/trial-balance` | Debit/credit balances with `date_from`, `date_to`, and optional `branch_id`. |
+| GET | `/accounting/ledger` | Account movements, opening balance, and closing balance. |
+| GET | `/accounting/reports/profit-loss` | Revenue and expense statement for a period. |
+| GET | `/accounting/reports/balance-sheet` | Assets, liabilities, equity, and current earnings as of a date. |
+| GET/POST | `/accounting/financial-years` | List years with periods or create a fiscal year. |
+| PUT | `/accounting/financial-years/{id}` | Update an open fiscal year. |
+| POST | `/accounting/financial-years/{id}/close`, `/reopen` | Close a year and its periods, or reopen the year. |
+| GET/POST | `/accounting/periods` | List periods or create a non-overlapping posting period. |
+| PUT | `/accounting/periods/{id}` | Update an open period. |
+| POST | `/accounting/periods/{id}/close`, `/reopen` | Close or reopen a posting period. |
+| GET/POST | `/accounting/tax-categories`, `/accounting/tax-rates` | List or create tax configuration. |
+| PUT | `/accounting/tax-categories/{id}`, `/accounting/tax-rates/{id}` | Update tax configuration. |
+| GET/POST | `/accounting/bank-accounts` | List bank accounts with GL/unreconciled summaries or create one. |
+| PUT/DELETE | `/accounting/bank-accounts/{id}` | Update or deactivate a bank account. |
+| GET/POST | `/accounting/bank-statement-lines` | List or create statement lines. |
+| GET | `/accounting/bank-statement-lines/{id}/candidates` | Matching posted journal candidates. |
+| POST | `/accounting/bank-reconciliation/match`, `/unmatch/{id}` | Reconcile or clear a statement match. |
+| POST | `/accounting/bank-transfers` | Post a transfer between two bank GL accounts. |
+| POST | `/accounting/cash/receipts`, `/accounting/cash/payments` | Post cash/bank receipts and payments. |
+| GET | `/accounting/receivables/aging`, `/receivables/customers` | Customer ageing and balance summaries. |
+| GET | `/accounting/receivables/customers/{id}/statement` | Customer statement. |
+| GET | `/accounting/payables/aging`, `/payables/suppliers` | Supplier ageing and balance summaries. |
+| GET | `/accounting/payables/suppliers/{id}/statement` | Supplier statement. |
+| GET | `/accounting/reports/cash-bank`, `/cash-flow` | Bank/cash summary and cash-flow statement. |
+| GET | `/accounting/reports/tax-summary` | Tax ledger and rate-level sales/purchase tax. |
+| GET | `/accounting/reports/journal` | Filtered journal headers, totals, and CSV export. |
+
+Ageing, statements, cash flow, tax summary, and journal report accept `format=csv`. Fiscal period endpoints create and enforce posting windows; closed or locked periods reject posted journals.
+
+Journal bodies accept `entry_date`, optional `branch_id`, `journal_type`, `description`, `reference`, `currency`, `idempotency_key`, `post_immediately`, and at least two `lines` with `account_id`, optional `description`, and exactly one non-zero `debit` or `credit`. Totals must balance. See `BIZFLOW_ACCOUNTING_DOCUMENTATION.md` for the default chart, posting roles, and source-document rules.
+
 The API root is `/api/v1`. Protected CRM requests use a Bearer access token and require `organization_id` as a query parameter. The server verifies active membership and the persisted permission for that organization; a supplied organization ID does not grant access by itself.
 
 ## Permissions

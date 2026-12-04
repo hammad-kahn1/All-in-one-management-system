@@ -36,6 +36,8 @@ const ProductTaxonomyPage = lazy(() => import("@/inventory/InventoryPages").then
 const InventoryWorkflowsPage = lazy(() => import("@/inventory/InventoryPages").then((module) => ({ default: module.InventoryWorkflowsPage })));
 const SalesPage = lazy(() => import("@/sales/SalesPages").then((module) => ({ default: module.SalesPage })));
 const PurchasingPage = lazy(() => import("@/purchasing/PurchasingPages").then((module) => ({ default: module.PurchasingPage })));
+const AccountingPage = lazy(() => import("@/accounting/AccountingPages").then((module) => ({ default: module.AccountingPage })));
+const HRPage = lazy(() => import("@/hr/HRPages").then((module) => ({ default: module.HRPage })));
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="h-48 animate-pulse rounded-xl border bg-card" aria-label="Loading page" />}>
@@ -70,6 +72,14 @@ const routerRoutes = [
       { path: "audit", element: <WorkspacePermission permission="settings.manage" branchScoped={false}><LazyPage><AuditPageView /></LazyPage></WorkspacePermission> },
       { path: "organization", element: <WorkspacePermission permission="settings.manage" branchScoped={false}><LazyPage><OrganizationPage /></LazyPage></WorkspacePermission> },
       { path: "branches", element: <WorkspacePermission permission="settings.manage" branchScoped={false}><LazyPage><BranchesPage /></LazyPage></WorkspacePermission> },
+      { path: "hr", element: <WorkspacePermission permission="employees.read" branchScoped={false}><LazyPage><HRPage /></LazyPage></WorkspacePermission> },
+      { path: "hr/employees", element: <WorkspacePermission permission="employees.read" branchScoped={false}><LazyPage><HRPage page="employees" /></LazyPage></WorkspacePermission> },
+      { path: "hr/departments", element: <WorkspacePermission permission="hr.departments.manage" branchScoped={false}><LazyPage><HRPage page="departments" /></LazyPage></WorkspacePermission> },
+      { path: "hr/attendance", element: <WorkspacePermission permission="employees.read" branchScoped={false}><LazyPage><HRPage page="attendance" /></LazyPage></WorkspacePermission> },
+      { path: "hr/leave", element: <WorkspacePermission permission="employees.read" branchScoped={false}><LazyPage><HRPage page="leave" /></LazyPage></WorkspacePermission> },
+      { path: "hr/payroll", element: <WorkspacePermission permission="payroll.manage" branchScoped={false}><LazyPage><HRPage page="payroll" /></LazyPage></WorkspacePermission> },
+      { path: "hr/loans", element: <WorkspacePermission permission="hr.loans.manage" branchScoped={false}><LazyPage><HRPage page="loans" /></LazyPage></WorkspacePermission> },
+      { path: "hr/self-service", element: <WorkspacePermission permission="hr.self_service" branchScoped={false}><LazyPage><HRPage page="self-service" /></LazyPage></WorkspacePermission> },
       { path: "customers", element: <WorkspacePermission permission="customers.read" branchScoped={false}><LazyPage><CRMListPage kind="customers" /></LazyPage></WorkspacePermission> },
       { path: "customers/categories", element: <WorkspacePermission permission="customers.read" branchScoped={false}><LazyPage><CRMCategoriesPage kind="customers" /></LazyPage></WorkspacePermission> },
       { path: "customers/new", element: <WorkspacePermission permission="customers.create" branchScoped={false}><LazyPage><CRMFormPage kind="customers" /></LazyPage></WorkspacePermission> },
@@ -120,6 +130,28 @@ const routerRoutes = [
       { path: "purchasing/returns", element: <WorkspacePermission permission="purchases.read" branchScoped={false}><LazyPage><PurchasingPage page="purchase-returns" /></LazyPage></WorkspacePermission> },
       { path: "purchasing/returns/new", element: <WorkspacePermission permission="purchases.return" branchScoped={false}><LazyPage><PurchasingPage page="return-new" /></LazyPage></WorkspacePermission> },
       { path: "purchasing/suppliers/:supplierId/performance", element: <WorkspacePermission permission="purchases.reports.read" branchScoped={false}><LazyPage><PurchasingPage page="supplier-performance" /></LazyPage></WorkspacePermission> },
+      { path: "accounting", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="dashboard" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/accounts", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="accounts" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/accounts/new", element: <WorkspacePermission permission="accounting.manage" branchScoped={false}><LazyPage><AccountingPage page="account-new" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/accounts/:id/edit", element: <WorkspacePermission permission="accounting.manage" branchScoped={false}><LazyPage><AccountingPage page="account-edit" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/categories", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="categories" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/journals", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="journals" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/journals/new", element: <WorkspacePermission permission="accounting.post" branchScoped={false}><LazyPage><AccountingPage page="journal-new" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/journals/:id", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="journal-detail" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/reports", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="reports" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/trial-balance", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="trial-balance" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/ledger", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="ledger" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/profit-loss", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="profit-loss" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/balance-sheet", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="balance-sheet" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/receivables", element: <WorkspacePermission permission="accounting.receivables.manage" branchScoped={false}><LazyPage><AccountingPage page="receivables" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/payables", element: <WorkspacePermission permission="accounting.payables.manage" branchScoped={false}><LazyPage><AccountingPage page="payables" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/cash-bank", element: <WorkspacePermission permission="accounting.bank.manage" branchScoped={false}><LazyPage><AccountingPage page="cash-bank" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/reconciliation", element: <WorkspacePermission permission="accounting.bank.reconcile" branchScoped={false}><LazyPage><AccountingPage page="reconciliation" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/tax", element: <WorkspacePermission permission="accounting.tax.manage" branchScoped={false}><LazyPage><AccountingPage page="tax" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/periods", element: <WorkspacePermission permission="accounting.periods.manage" branchScoped={false}><LazyPage><AccountingPage page="periods" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/cash-flow", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="cash-flow" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/journal-report", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="journal-report" /></LazyPage></WorkspacePermission> },
+      { path: "accounting/tax-summary", element: <WorkspacePermission permission="accounting.read" branchScoped={false}><LazyPage><AccountingPage page="tax-summary" /></LazyPage></WorkspacePermission> },
     ],
   },
   { path: "/dashboard", element: <Navigate to="/app" replace /> },

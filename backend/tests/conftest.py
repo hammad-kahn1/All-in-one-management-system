@@ -44,6 +44,10 @@ async def isolated_postgres_engine() -> AsyncIterator[tuple[AsyncEngine, str]]:
         if admin_engine is not None:
             await admin_engine.dispose()
         pytest.skip(f"PostgreSQL is unavailable for integration tests: {exc.__class__.__name__}")
+    except OSError as exc:
+        if admin_engine is not None:
+            await admin_engine.dispose()
+        pytest.skip(f"PostgreSQL is unavailable for integration tests: {exc.__class__.__name__}")
 
     try:
         yield test_engine, schema

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, PropsWithChildren } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, BarChart3, Bell, Boxes, BriefcaseBusiness, Building2, ChevronDown,
-  ChevronsLeft, ChevronsRight, LayoutDashboard,
+  Activity, BarChart3, Bell, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChevronDown,
+  ChevronsLeft, ChevronsRight, CircleDollarSign, CreditCard, Landmark, LayoutDashboard,
+  Scale,
   Menu, Moon, Package, Search, Settings, ShieldCheck, ShoppingCart, Sun,
   Truck, Users, WalletCards, X,
 } from "lucide-react";
@@ -35,8 +36,14 @@ const businessLinks = [
   { label: "Purchases", icon: BriefcaseBusiness },
 ];
 const financeLinks = [
-  { label: "Accounting", icon: WalletCards },
-  { label: "Reports", icon: BarChart3 },
+  { label: "Accounting", icon: WalletCards, to: "/app/accounting", permission: "accounting.read" },
+  { label: "HR & Payroll", icon: Users, to: "/app/hr", permission: "employees.read" },
+  { label: "Receivables", icon: CircleDollarSign, to: "/app/accounting/receivables", permission: "accounting.receivables.manage" },
+  { label: "Payables", icon: CreditCard, to: "/app/accounting/payables", permission: "accounting.payables.manage" },
+  { label: "Cash & bank", icon: Landmark, to: "/app/accounting/cash-bank", permission: "accounting.bank.manage" },
+  { label: "Tax", icon: Scale, to: "/app/accounting/tax", permission: "accounting.tax.manage" },
+  { label: "Periods", icon: CalendarDays, to: "/app/accounting/periods", permission: "accounting.periods.manage" },
+  { label: "Reports", icon: BarChart3, to: "/app/accounting/reports", permission: "accounting.read" },
 ];
 
 function NavGroup({ title, children, collapsed }: PropsWithChildren<{ title: string; collapsed: boolean }>) {
@@ -82,6 +89,12 @@ export function DashboardLayout() {
     const pageNames: Record<string, string> = {
       app: "Dashboard", users: "Users", roles: "Roles & permissions", customers: "Customers", suppliers: "Suppliers", products: "Products", inventory: "Inventory", warehouses: "Warehouses", sales: "Sales", quotations: "Quotations", orders: "Sales orders", invoices: "Invoices", payments: "Payments", returns: "Sales returns",
       audit: "Audit logs", organization: "Organization", branches: "Branches",
+      accounting: "Accounting", journals: "Journals", categories: "Categories",
+      hr: "HR & Payroll", employees: "Employees", departments: "Departments", attendance: "Attendance", leave: "Leave management", payroll: "Payroll", loans: "Advances and loans", "self-service": "My profile",
+      "trial-balance": "Trial balance", ledger: "Ledger", "profit-loss": "Profit & loss", "balance-sheet": "Balance sheet",
+      receivables: "Receivables", payables: "Payables", "cash-bank": "Cash & bank", reconciliation: "Bank reconciliation",
+      tax: "Tax management", periods: "Financial periods", "cash-flow": "Cash flow", "journal-report": "Journal report",
+      "tax-summary": "Tax summary",
     };
     return location.pathname.split("/").filter(Boolean).slice(1).map((item) => pageNames[item] ?? item);
   }, [location.pathname]);
@@ -159,9 +172,9 @@ export function DashboardLayout() {
           })}
         </NavGroup>
         <NavGroup title="Finance" collapsed={collapsed}>
-          {financeLinks.map(({ label, icon: Icon }) => <div key={label} title={`${label} module is not available yet`} className={`flex h-10 cursor-not-allowed items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/35 ${collapsed ? "justify-center px-0" : ""}`}>
-            <Icon className="size-[17px] shrink-0" />{!collapsed && <><span className="flex-1">{label}</span><span className="text-[9px] uppercase tracking-wider">Soon</span></>}
-          </div>)}
+          {financeLinks.map(({ label, icon: Icon, to, permission }) => organizationId && hasPermission(permission, organizationId)
+            ? <SideLink key={label} to={to} label={label} icon={Icon} collapsed={collapsed} onNavigate={closeMobileNavigation} />
+            : null)}
         </NavGroup>
         <NavGroup title="Management" collapsed={collapsed}>
           {organizationId && hasPermission("warehouses.read", organizationId) && <SideLink to="/app/warehouses" label="Warehouses" icon={Boxes} collapsed={collapsed} onNavigate={closeMobileNavigation} />}

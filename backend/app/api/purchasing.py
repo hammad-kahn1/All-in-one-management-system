@@ -25,6 +25,7 @@ from app.schemas.purchasing import (
 )
 from app.services.audit import add_audit_event
 from app.services.inventory import post_movement
+from app.services.accounting import auto_post_supplier_bill, auto_post_supplier_payment
 from app.services.purchasing import (
     ensure_branch_scope, get_supplier, get_warehouse, money, next_number, price_po_lines,
     qty, record_payable_posting, refresh_bill_status, refresh_po_status, validate_branch,
@@ -590,6 +591,7 @@ async def post_supplier_bill(bill_id: UUID, payload: BillPostInput, request: Req
     bill.status = "posted"; bill.posted_at = datetime.now(UTC)
     await refresh_bill_status(session, bill)
     record_payable_posting(session, organization_id=tenant.organization_id, entity_type="supplier_bill", entity_id=bill.id, amount=bill.grand_total, direction="post", details={"user_id": tenant.auth.user.id, "currency": bill.currency, "supplier_id": str(bill.supplier_id), "bill_number": bill.number})
+    await auto_post_supplier_bill(session, bill, tenant.auth.user.id)
     add_audit_event(session, request, organization_id=tenant.organization_id, user_id=tenant.auth.user.id, action="supplier_bill.posted", entity_type="supplier_bill", entity_id=bill.id, metadata={"duplicate_confirmed": payload.confirm_duplicate})
     await _commit(session)
     return bill
@@ -655,6 +657,7 @@ async def create_supplier_payment(payload: SupplierPaymentInput, request: Reques
         await session.flush()
         await refresh_bill_status(session, bill)
         record_payable_posting(session, organization_id=tenant.organization_id, entity_type="supplier_bill", entity_id=bill.id, amount=alloc.amount, direction="payment", details={"user_id": tenant.auth.user.id, "currency": payment.currency, "payment_id": str(payment.id), "payment_number": payment.number})
+    await auto_post_supplier_payment(session, payment, money(sum((a.amount for a in allocs), Decimal("0"))), tenant.auth.user.id)
     add_audit_event(session, request, organization_id=tenant.organization_id, user_id=tenant.auth.user.id, action="supplier_payment.posted", entity_type="supplier_payment", entity_id=payment.id, metadata={"number": number, "amount": str(payment.amount)})
     await _commit(session)
     return {"payment": payment, "allocations": allocs}

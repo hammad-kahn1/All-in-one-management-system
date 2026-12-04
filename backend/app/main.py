@@ -11,8 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from redis.asyncio import Redis
 
 from app.api.auth import router as auth_router
+from app.api.accounting import router as accounting_router
 from app.api.crm import router as crm_router
 from app.api.inventory import router as inventory_router
+from app.api.hr import router as hr_router
 from app.api.management import router as management_router
 from app.api.organizations import router as organizations_router
 from app.api.purchasing import router as purchasing_router
@@ -62,6 +64,8 @@ app.include_router(crm_router)
 app.include_router(inventory_router)
 app.include_router(sales_router)
 app.include_router(purchasing_router)
+app.include_router(accounting_router)
+app.include_router(hr_router)
 
 
 @app.get("/api/v1/health", tags=["health"])

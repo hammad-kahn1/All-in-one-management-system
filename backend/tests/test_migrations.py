@@ -43,6 +43,13 @@ async def test_migration_chain_upgrades_and_downgrades(isolated_postgres_engine)
             "sales_order_items", "invoices", "invoice_items", "payments",
             "payment_allocations", "credit_notes", "credit_note_items",
             "sales_returns", "sales_return_items", "refunds",
+            "account_categories", "accounts", "accounting_sequences",
+            "journal_entries", "journal_lines",
+            "financial_years", "accounting_periods", "tax_categories", "tax_rates",
+            "bank_accounts", "bank_statement_lines",
+            "hr_departments", "hr_employees", "hr_employee_history", "hr_attendance",
+            "hr_leave_types", "hr_leave_requests", "hr_salary_structures", "hr_payroll_runs",
+            "hr_payroll_lines", "hr_employee_loans",
             "alembic_version",
         }.issubset(tables)
         token_columns = set(
@@ -81,5 +88,12 @@ async def test_migration_chain_upgrades_and_downgrades(isolated_postgres_engine)
                 "customer_categories", "supplier_categories", "customers", "suppliers",
                 "customer_addresses", "customer_contacts", "customer_notes",
                 "supplier_addresses", "supplier_contacts", "supplier_notes",
+                "account_categories", "accounts", "accounting_sequences",
+                "journal_entries", "journal_lines",
+                "financial_years", "accounting_periods", "tax_categories", "tax_rates",
+                "bank_accounts", "bank_statement_lines",
+                "hr_departments", "hr_employees", "hr_employee_history", "hr_attendance",
+                "hr_leave_types", "hr_leave_requests", "hr_salary_structures", "hr_payroll_runs",
+                "hr_payroll_lines", "hr_employee_loans",
             }
         )

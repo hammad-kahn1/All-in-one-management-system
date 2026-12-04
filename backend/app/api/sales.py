@@ -29,6 +29,7 @@ from app.schemas.sales import (
     PaymentRefundInput, ReturnRefundInput, SalesDocumentInput, SalesReturnCreate,
 )
 from app.services.inventory import post_movement
+from app.services.accounting import auto_post_customer_payment, auto_post_sales_invoice
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["sales and invoicing"])
@@ -548,6 +549,7 @@ async def issue_invoice(invoice_id: uuid.UUID, organization_id: uuid.UUID = Quer
     if invoice.status != "draft": raise HTTPException(409, "Only draft invoices may be issued")
     invoice.status = "issued"; invoice.issued_at = datetime.now(UTC)
     if invoice.due_date is None: invoice.due_date = invoice.issue_date
+    await auto_post_sales_invoice(session, invoice, tenant.auth.user.id)
     await _commit(session); return await _invoice_detail(session, invoice.id, tenant.organization_id)
 
 
@@ -631,7 +633,7 @@ async def create_payment(payload: PaymentCreate, organization_id: uuid.UUID = Qu
     customer = await _customer(session, tenant.organization_id, payload.customer_id); await _validate_branch(session, tenant.organization_id, payload.branch_id)
     number = await _number(session, tenant.organization_id, payload.branch_id, "payment")
     payment = Payment(organization_id=tenant.organization_id, branch_id=payload.branch_id, customer_id=customer.id, number=number, idempotency_key=payload.idempotency_key, amount=_round(payload.amount), allocated_amount=0, currency=customer.currency, method=payload.method, reference=payload.reference, status="received", payment_date=payload.payment_date or date.today(), notes=payload.notes, created_by=tenant.auth.user.id)
-    session.add(payment); await session.flush(); await _commit(session); return payment
+    session.add(payment); await session.flush(); await auto_post_customer_payment(session, payment, tenant.auth.user.id); await _commit(session); return payment
 
 
 @router.get("/api/v1/payments/{payment_id}")
