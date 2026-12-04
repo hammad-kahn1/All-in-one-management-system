@@ -34,11 +34,12 @@ export function VerifyEmailPage() {
 
   const resend = handleSubmit(async (values) => {
     setError(null);
+    setNotice(null);
     try {
       const result = await publicRequest<ApiMessage>("/auth/resend-verification", { method: "POST", body: JSON.stringify(values) });
       setNotice(result.message);
-    } catch {
-      setError("We could not process that request right now. Try again later.");
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "We could not process that request right now. Try again later.");
     }
   });
 

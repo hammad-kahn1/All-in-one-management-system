@@ -24,6 +24,7 @@ from app.models import (
     Membership,
     Organization,
     Permission,
+    Product,
     RefreshToken,
     Role,
     RolePermission,
@@ -372,7 +373,7 @@ async def dashboard_overview(
         organization_id=tenant.organization_id,
         date_from=today.replace(day=1),
         date_to=today,
-        branch_id=tenant.branch_id or branch_id,
+        branch_id=branch_id,
     )
     financial_metrics = {
         "revenue": DashboardMetric(value=float(pnl["total_revenue"]), available=True, label="Revenue (month)"),
@@ -396,16 +397,16 @@ async def dashboard_overview(
 
     # Inventory overview - count of active inventory items
     inventory_count = await session.scalar(
-        select(func.count()).select_from(Inventory).where(
-            Inventory.organization_id == tenant.organization_id,
-            Inventory.is_active.is_(True),
+        select(func.count()).select_from(Product).where(
+            Product.organization_id == tenant.organization_id,
+            Product.status == "active",
         )
     ) or 0
 
     # Monthly performance data (last 6 months)
     monthly_performance = []
     for i in range(6):
-        month_start = date(today.year, today.month - i, 1) if today.month > i else date(today.year - 1, 12 - i + today.month, 1, 1)
+        month_start = date(today.year, today.month - i, 1) if today.month > i else date(today.year - 1, 12 - i + today.month, 1)
         month_end = date(today.year, today.month - i + 1, 1) - timedelta(days=1) if today.month - i > 0 else date(today.year, today.month, 1) - timedelta(days=1)
         # Simplified: use P&L data for the month
         try:
@@ -414,7 +415,7 @@ async def dashboard_overview(
                 organization_id=tenant.organization_id,
                 date_from=month_start,
                 date_to=month_end,
-                branch_id=tenant.branch_id or branch_id,
+                branch_id=branch_id,
             )
             monthly_performance.append({
                 "period": month_start.strftime("%b %Y"),

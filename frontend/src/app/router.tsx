@@ -80,6 +80,8 @@ const routerRoutes = [
       { path: "hr/payroll", element: <WorkspacePermission permission="payroll.manage" branchScoped={false}><LazyPage><HRPage page="payroll" /></LazyPage></WorkspacePermission> },
       { path: "hr/loans", element: <WorkspacePermission permission="hr.loans.manage" branchScoped={false}><LazyPage><HRPage page="loans" /></LazyPage></WorkspacePermission> },
       { path: "hr/self-service", element: <WorkspacePermission permission="hr.self_service" branchScoped={false}><LazyPage><HRPage page="self-service" /></LazyPage></WorkspacePermission> },
+      { path: "hr/reports", element: <WorkspacePermission permission="reports.export" branchScoped={false}><LazyPage><HRPage page="reports" /></LazyPage></WorkspacePermission> },
+      { path: "hr/notifications", element: <WorkspacePermission permission="notifications.read" branchScoped={false}><LazyPage><HRPage page="notifications" /></LazyPage></WorkspacePermission> },
       { path: "customers", element: <WorkspacePermission permission="customers.read" branchScoped={false}><LazyPage><CRMListPage kind="customers" /></LazyPage></WorkspacePermission> },
       { path: "customers/categories", element: <WorkspacePermission permission="customers.read" branchScoped={false}><LazyPage><CRMCategoriesPage kind="customers" /></LazyPage></WorkspacePermission> },
       { path: "customers/new", element: <WorkspacePermission permission="customers.create" branchScoped={false}><LazyPage><CRMFormPage kind="customers" /></LazyPage></WorkspacePermission> },

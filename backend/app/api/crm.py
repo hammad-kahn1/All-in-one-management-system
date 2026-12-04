@@ -307,6 +307,7 @@ async def update_customer(customer_id: uuid.UUID, payload: CustomerCreate, reque
             setattr(entity, key, value)
         add_audit_event(session, request, organization_id=tenant.organization_id, user_id=tenant.auth.user.id, action="customer.updated", entity_type="customer", entity_id=entity.id)
     await session.commit()
+    await session.refresh(entity)
     return entity
 
 
@@ -320,6 +321,7 @@ async def update_supplier(supplier_id: uuid.UUID, payload: SupplierCreate, reque
             setattr(entity, key, value)
         add_audit_event(session, request, organization_id=tenant.organization_id, user_id=tenant.auth.user.id, action="supplier.updated", entity_type="supplier", entity_id=entity.id)
     await session.commit()
+    await session.refresh(entity)
     return entity
 
 

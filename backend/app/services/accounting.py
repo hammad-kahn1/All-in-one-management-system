@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     Account, AccountCategory, AccountingPeriod, AccountingSequence, BankAccount,
-    BankStatementLine, CreditNote, Customer, FinancialYear, Invoice, JournalEntry, JournalLine,
-    Organization, Payment, PaymentAllocation, Refund, Supplier, SupplierBill,
+    BankStatementLine, CreditNote, Customer, FinancialYear, Invoice, InvoiceItem, JournalEntry, JournalLine,
+    Organization, Payment, PaymentAllocation, Refund, Supplier, SupplierBill, SupplierBillItem,
     SupplierPayment, TaxCategory, TaxRate,
 )
 
@@ -543,8 +543,10 @@ async def ledger(
     )
     if date_from is not None:
         opening_query = opening_query.where(JournalEntry.entry_date < date_from)
-    pre_debit, pre_credit = (await session.execute(opening_query)).one()
-    opening = money(Decimal(pre_debit) - Decimal(pre_credit))
+        pre_debit, pre_credit = (await session.execute(opening_query)).one()
+        opening = money(Decimal(pre_debit) - Decimal(pre_credit))
+    else:
+        opening = Decimal("0")
     if account.opening_balance and (
         account.opening_balance_date is None or date_to is None or account.opening_balance_date <= date_to
     ):
@@ -1458,10 +1460,12 @@ async def cash_flow(
     for account in cash_accounts:
         opening += _net_debit(
             account,
-            await _movement_totals(
-                session, organization_id=organization_id, date_from=None,
-                date_to=date.fromordinal(date_from.toordinal() - 1) if date_from else None,
-                branch_id=branch_id,
+            (
+                await _movement_totals(
+                    session, organization_id=organization_id, date_from=None,
+                    date_to=date.fromordinal(date_from.toordinal() - 1) if date_from else None,
+                    branch_id=branch_id,
+                )
             ).get(account.id, (Decimal("0"), Decimal("0"))),
             _include_opening(account, None, date_from),
         )

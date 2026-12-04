@@ -6,7 +6,7 @@ import { z } from "zod";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
-import { publicRequest, type ApiMessage } from "@/services/authApi";
+import { ApiError, publicRequest, type ApiMessage } from "@/services/authApi";
 
 const schema = z.object({ email: z.string().trim().email("Enter a valid email address.") });
 type FormValues = z.infer<typeof schema>;
@@ -21,8 +21,8 @@ export function ForgotPasswordPage() {
     try {
       await publicRequest<ApiMessage>("/auth/forgot-password", { method: "POST", body: JSON.stringify(values) });
       setSent(true);
-    } catch {
-      setError("We could not process that request right now. Try again later.");
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "We could not process that request right now. Try again later.");
     }
   });
 
