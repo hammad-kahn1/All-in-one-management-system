@@ -70,7 +70,7 @@ export function VerifyEmailPage() {
   if (token && token.length > 0) {
     return (
       <AuthCard title={verified ? "Email verified" : "Verify your email"} description="Verification links expire after 24 hours. Account activation links use the same page">
-        {verified ? (
+{verified ? (
           <div>
             <p>Your account is active. You can now sign in.</p>
             <Link to="/login" className="text-primary hover:underline">Continue to sign in</Link>
@@ -81,26 +81,29 @@ export function VerifyEmailPage() {
             <p className="text-sm text-muted-foreground">If this link expired, request another below.</p>
             <Button onClick={handleVerify} className="w-full">Verify email</Button>
           </div>
-        )
-        )
-      }
-    )
+        )}
+      </AuthCard>
+)
   }
 
-  // No token: show resend form
+// No token: show resend form
+  // Determine which form to show
+  const isResendForm = showResendForm && !!token;
+  const isVerificationPage = !showResendForm && !!token;
+  
   return (
     <AuthCard title="Verify your email" description="Verification links expire after 24 hours. Account activation links use the same page">
-      {token ? (
+      {isVerificationPage && (
         <p>We couldn't find a valid verification link. <a href="/login" className="text-primary hover:underline">Continue to sign in</a> or <button onClick={() => setShowResendForm(true)}>resend verification email</button>.</p>
-      : null}
-      {showResendForm ? (
+      )}
+      {isResendForm && (
         <form onSubmit={resend}>
           {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <FormField label="Email" type="email" autoComplete="email" {...register("email")} error={errors.email?.message} />
           <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Sending…" : "Resend verification email"}</Button>
         </form>
-      : null}
+      )}
     </AuthCard>
   );
 }
