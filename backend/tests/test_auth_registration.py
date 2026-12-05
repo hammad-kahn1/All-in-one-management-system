@@ -47,7 +47,7 @@ async def test_registration_verification_login_and_refresh_rotation(
                 "/api/v1/auth/register",
                 json={
                     "full_name": "Owner Example",
-                    "email": "owner@example.invalid",
+                    "email": "owner@example.com",
                     "password": "long enough development password",
                     "organization_name": "Example Company",
                     "organization_slug": "example-company",
@@ -56,10 +56,10 @@ async def test_registration_verification_login_and_refresh_rotation(
                 },
             )
             assert registered.status_code == 201
-            assert "owner@example.invalid" in sent
+            assert "owner@example.com" in sent
 
             async with factory() as session:
-                user = await session.scalar(select(User).where(User.email == "owner@example.invalid"))
+                user = await session.scalar(select(User).where(User.email == "owner@example.com"))
                 organization = await session.scalar(select(Organization).where(Organization.slug == "example-company"))
                 assert user is not None and organization is not None
                 assert not user.is_active and not user.is_verified
@@ -72,18 +72,18 @@ async def test_registration_verification_login_and_refresh_rotation(
                 assert await session.scalar(select(Permission.id)) is not None
                 verification = await session.scalar(select(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id))
                 assert verification is not None
-                assert verification.token_hash == hash_token(sent["owner@example.invalid"])
-                assert sent["owner@example.invalid"] not in verification.token_hash
+                assert verification.token_hash == hash_token(sent["owner@example.com"])
+                assert sent["owner@example.com"] not in verification.token_hash
 
             verified = await client.post(
                 "/api/v1/auth/verify-email",
-                json={"token": sent["owner@example.invalid"]},
+                json={"token": sent["owner@example.com"]},
             )
             assert verified.status_code == 200
 
             login = await client.post(
                 "/api/v1/auth/login",
-                json={"email": "owner@example.invalid", "password": "long enough development password"},
+                json={"email": "owner@example.com", "password": "long enough development password"},
             )
             assert login.status_code == 200
             assert "bizflow_refresh" in client.cookies

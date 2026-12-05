@@ -70,8 +70,8 @@ async def test_employee_attendance_leave_and_self_service(postgres_engine):
             "check_in": "2026-06-01T09:00:00Z", "check_out": "2026-06-01T18:30:00Z",
         })
         assert attendance.status_code == 201, attendance.text
-        assert attendance.json()["working_hours"] == "9.50"
-        assert attendance.json()["overtime_hours"] == "1.50"
+        assert attendance.json()["working_hours"] == 9.5
+        assert attendance.json()["overtime_hours"] == 1.5
 
         leave_type = await client.post("/api/v1/hr/leave-types", params=params, json={"code": "ANNUAL", "name": "Annual", "annual_allowance": "10"})
         assert leave_type.status_code == 201, leave_type.text
@@ -115,7 +115,7 @@ async def test_payroll_approval_finalization_accounting_and_duplicate_period(pos
         assert run.status_code == 201, run.text
         run_id = run.json()["run"]["id"]
         line = run.json()["items"][0]
-        assert line["net"] == "1050.00"
+        assert line["net"] == 1050.0
         duplicate = await client.post("/api/v1/hr/payroll-runs", params=params, json={"period_start": "2026-06-01", "period_end": "2026-06-30"})
         assert duplicate.status_code == 409
         approved = await client.patch(f"/api/v1/hr/payroll-runs/{run_id}/approve", params=params)

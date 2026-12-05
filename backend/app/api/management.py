@@ -1,4 +1,5 @@
 """Tenant-scoped dashboard and administration APIs."""
+import calendar
 
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
@@ -20,6 +21,7 @@ from app.models import (
     AuditLog,
     Branch,
     Customer,
+    EmailVerificationToken,
     Invoice,
     Membership,
     Organization,
@@ -407,7 +409,7 @@ async def dashboard_overview(
     monthly_performance = []
     for i in range(6):
         month_start = date(today.year, today.month - i, 1) if today.month > i else date(today.year - 1, 12 - i + today.month, 1)
-        month_end = date(today.year, today.month - i + 1, 1) - timedelta(days=1) if today.month - i > 0 else date(today.year, today.month, 1) - timedelta(days=1)
+        month_end = date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
         # Simplified: use P&L data for the month
         try:
             month_pnl = await profit_and_loss(

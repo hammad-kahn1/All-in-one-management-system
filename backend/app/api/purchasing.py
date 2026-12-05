@@ -730,6 +730,7 @@ async def create_purchase_return(payload: PurchaseReturnInput, request: Request,
             session, organization_id=tenant.organization_id, warehouse_id=po.warehouse_id,
             product_id=po_item.product_id, variant_id=po_item.variant_id, location_id=location_id,
             unit_id=po_item.unit_id, quantity=line.quantity, movement_type="stock_issue",
+            stock_sign=-1,
             idempotency_key=f"purchase-return:{pr.id}:{item.id}:issue", user_id=tenant.auth.user.id,
             reference_type="purchase_return_item", reference_id=item.id, notes=f"Purchase return {pr.number}",
         )

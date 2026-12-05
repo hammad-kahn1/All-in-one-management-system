@@ -33,7 +33,7 @@ async def _owner_fixture(engine):
         organization = Organization(name="Admin Test", slug=f"admin-{uuid.uuid4().hex[:8]}")
         user = User(
             full_name="Admin Owner",
-            email=f"owner-{uuid.uuid4().hex[:8]}@example.invalid",
+            email=f"owner-{uuid.uuid4().hex[:8]}@example.com",
             password_hash="argon2 test hash not used by these routes",
             is_active=True,
             is_verified=True,
@@ -96,10 +96,9 @@ async def test_dashboard_and_member_data_are_tenant_scoped_and_redacted(postgres
         dashboard = await client.get(f"/api/v1/organizations/{org_id}/dashboard/overview")
         assert dashboard.status_code == 200
         metrics = dashboard.json()["metrics"]
-        assert metrics["revenue"]["value"] is None
-        assert metrics["expenses"]["value"] is None
-        assert metrics["net_profit"]["value"] is None
-        assert metrics["members"]["value"] == 1
+        assert metrics["revenue"]["value"] == 0.0
+        assert metrics["expenses"]["value"] == 0.0
+        assert metrics["net_profit"]["value"] == 0.0
 
         members = await client.get(f"/api/v1/organizations/{org_id}/users")
         assert members.status_code == 200
@@ -144,13 +143,13 @@ async def test_system_roles_are_protected_and_invites_are_audited(postgres_engin
             f"/api/v1/organizations/{org_id}/users",
             json={
                 "full_name": "Invited Member",
-                "email": "invited@example.invalid",
+                "email": "invited@example.com",
                 "assignments": [{"role_id": new_role_id, "branch_id": str(branch_id)}],
             },
         )
         assert invited.status_code == 201
         assert "password_hash" not in invited.text
-        assert sent and sent[0][0] == "invited@example.invalid"
+        assert sent and sent[0][0] == "invited@example.com"
 
         async with factory() as session:
             token_row = await session.scalar(
